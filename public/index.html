@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiniela Ruleta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green:   #16a34a;
+  --green-d: #14532d;
+  --green-l: #dcfce7;
+  --gold:    #d97706;
+  --gold-l:  #fef3c7;
+  --red:     #dc2626;
+  --bg:      #0f1a12;
+  --bg2:     #162019;
+  --surface: #1e2d22;
+  --border:  #2d4032;
+  --text:    #f0faf2;
+  --muted:   #7aab84;
+  --white:   #ffffff;
+  --radius:  10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  padding: .9rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.app-header .logo {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 26px;
+  letter-spacing: 1px;
+  color: var(--green);
+  line-height: 1;
+}
+.app-header .logo span { color: var(--gold); }
+.header-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+/* ── WRAP ── */
+.wrap { max-width: 520px; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+
+/* ── TABS ── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  gap: 4px;
+}
+.tab {
+  flex: 1;
+  padding: 9px 4px;
+  border: none;
+  background: transparent;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--muted);
+  transition: all .2s;
+  font-family: inherit;
+}
+.tab.active {
+  background: var(--green);
+  color: #fff;
+}
+
+/* ── SECTION ── */
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.card-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 18px;
+  letter-spacing: .5px;
+  color: var(--green);
+  margin-bottom: 10px;
+}
+
+/* ── FORM ── */
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+input, textarea {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg2);
+  font-family: inherit;
+  transition: border-color .15s;
+}
+textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+input:focus, textarea:focus { outline: none; border-color: var(--green); }
+.help { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--text);
+  transition: all .15s;
+  font-family: inherit;
+  text-decoration: none;
+}
+.btn:hover { background: var(--border); }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn-green { background: var(--green); color: #fff; border-color: var(--green); }
+.btn-green:hover { background: #15803d; border-color: #15803d; }
+.btn-gold { background: var(--gold); color: #fff; border-color: var(--gold); }
+.btn-gold:hover { background: #b45309; }
+.btn-full { width: 100%; }
+.btn-sm { padding: 7px 14px; font-size: 13px; }
+
+/* ── PILLS ── */
+.pill { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.pill-green { background: var(--green-d); color: var(--green-l); }
+.pill-gold  { background: #78350f; color: var(--gold-l); }
+.pill-muted { background: var(--bg2); color: var(--muted); border: 1px solid var(--border); }
+
+/* ── PARTICIPANT ROWS ── */
+.p-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.p-row:last-child { border-bottom: none; }
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--green-d);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; color: var(--green-l);
+  flex-shrink: 0;
+}
+
+/* ── WHEEL ── */
+.wheel-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: .5rem 0 1rem;
+}
+.wheel-outer {
+  position: relative;
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  filter: drop-shadow(0 8px 24px rgba(22,163,74,.35));
+}
+.wheel-pointer {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 15px solid transparent;
+  border-right: 15px solid transparent;
+  border-top: 30px solid var(--gold);
+  z-index: 10;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.5));
+}
+#wheel-canvas {
+  display: block;
+  border-radius: 50%;
+  border: 4px solid var(--border);
+}
+
+/* ── RESULT ── */
+.result-wrap {
+  text-align: center;
+  padding: 1.5rem 1rem;
+  animation: popIn .5s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes popIn { from { transform:scale(.6); opacity:0 } to { transform:scale(1); opacity:1 } }
+.result-emoji { font-size: 56px; margin-bottom: .75rem; display: block; }
+.result-who { font-size: 14px; color: var(--muted); margin-bottom: 2px; }
+.result-name { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: .25rem; }
+.result-label { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.result-prize {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 38px;
+  letter-spacing: 1px;
+  color: var(--gold);
+  line-height: 1.1;
+}
+
+/* ── LINK BOX ── */
+.link-row { display: flex; gap: 6px; }
+.link-row input { flex: 1; font-size: 12px; font-family: monospace; }
+
+/* ── LOADER ── */
+.loader {
+  display: flex; align-items: center; justify-content: center;
+  padding: 2.5rem 0; gap: 8px; color: var(--muted); font-size: 14px;
+}
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--green);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── TOAST ── */
+#toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg);
+  padding: 9px 22px; border-radius: 30px;
+  font-size: 13px; font-weight: 500;
+  opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 1000;
+  white-space: nowrap;
+}
+#toast.show { opacity: 1; }
+
+/* ── CONFETTI ── */
+#confetti-cv {
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  pointer-events: none; z-index: 999; display: none;
+}
+
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.empty { text-align: center; color: var(--muted); font-size: 14px; padding: 1.5rem 0; }
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.stat { background: var(--bg2); border-radius: var(--radius); padding: 10px 12px; border: 1px solid var(--border); }
+.stat .num { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--green); line-height: 1; }
+.stat .lbl { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div>
+    <div class="logo">⚽ Quiniela<span>Ruleta</span></div>
+    <div class="header-sub">Sorteo animado · sin repetición · en tiempo real</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('admin')">⚙️ Admin</button>
+    <button class="tab" onclick="switchTab('ver')">📋 Resultados</button>
+    <button class="tab" onclick="switchTab('jugador')">🎯 Girar ruleta</button>
+  </div>
+
+  <!-- ══ ADMIN ══ -->
+  <div id="tab-admin" class="section active">
+    <div class="card">
+      <p class="card-title">Configura tu quiniela</p>
+      <div style="margin-bottom:10px">
+        <label>Nombre de la quiniela</label>
+        <input type="text" id="q-name" placeholder="ej. Quiniela Mundial 2026" />
+      </div>
+      <div style="margin-bottom:10px">
+        <label>Contraseña de admin (para resetear)</label>
+        <input type="password" id="q-pass" placeholder="Escribe una contraseña segura" />
+      </div>
+      <div style="margin-bottom:10px">
+        <label>Participantes <span id="p-count" style="color:var(--muted)">(0)</span></label>
+        <textarea id="q-participants" placeholder="Juan García&#10;María López&#10;Carlos Ruiz&#10;Ana Torres"></textarea>
+        <p class="help">Un nombre por línea</p>
+      </div>
+      <div style="margin-bottom:12px">
+        <label>Premios / Equipos <span id="pr-count" style="color:var(--muted)">(0)</span></label>
+        <textarea id="q-prizes" placeholder="México&#10;Argentina&#10;Brasil&#10;España&#10;Francia&#10;Alemania"></textarea>
+        <p class="help">Un premio por línea · debe haber al menos uno por participante</p>
+      </div>
+      <button class="btn btn-green btn-full" id="save-btn" onclick="saveAdmin()">💾 Guardar y publicar quiniela</button>
+    </div>
+
+    <div id="share-box" style="display:none">
+      <div class="card">
+        <p class="card-title">🔗 Link para compartir</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Manda este link a tus jugadores. Cada quien busca su nombre y gira su propia ruleta.</p>
+        <div class="link-row">
+          <input type="text" id="share-url" readonly />
+          <button class="btn btn-sm btn-gold" onclick="copyLink()">📋 Copiar</button>
+        </div>
+        <p class="help" style="margin-top:8px">⚠️ La ruleta solo se puede girar una vez por jugador</p>
+      </div>
+      <div class="card">
+        <p class="card-title" style="color:var(--red)">⚠️ Resetear sorteo</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:10px">Borra todos los resultados y permite girar de nuevo. Requiere contraseña de admin.</p>
+        <div style="display:flex;gap:8px">
+          <input type="password" id="reset-pass" placeholder="Contraseña admin" style="flex:1" />
+          <button class="btn btn-sm" style="border-color:var(--red);color:var(--red)" onclick="resetSorteo()">🔄 Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RESULTADOS ══ -->
+  <div id="tab-ver" class="section">
+    <div id="ver-content">
+      <div class="loader"><div class="spinner"></div> Cargando...</div>
+    </div>
+  </div>
+
+  <!-- ══ JUGADOR ══ -->
+  <div id="tab-jugador" class="section">
+    <div id="j-search">
+      <div class="card" style="text-align:center">
+        <p class="card-title" style="text-align:center">¿Quién eres?</p>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Encuentra tu nombre para girar tu ruleta</p>
+        <input type="text" id="j-name" placeholder="ej. Juan García" onkeydown="if(event.key==='Enter')buscarJugador()" />
+        <button class="btn btn-green btn-full" style="margin-top:10px" onclick="buscarJugador()">🔍 Buscar mi lugar</button>
+      </div>
+      <div id="j-suggestions"></div>
+    </div>
+
+    <div id="j-wheel" style="display:none">
+      <div class="card" style="text-align:center;margin-bottom:1rem">
+        <p id="w-greeting" style="font-size:17px;font-weight:600;margin-bottom:4px"></p>
+        <p id="w-subtitle" style="font-size:13px;color:var(--muted)"></p>
+      </div>
+      <div class="wheel-section">
+        <div class="wheel-outer">
+          <div class="wheel-pointer"></div>
+          <canvas id="wheel-canvas" width="300" height="300"></canvas>
+        </div>
+        <button id="spin-btn" class="btn btn-gold" style="padding:13px 40px;font-size:17px;margin-top:.25rem" onclick="spinWheel()">
+          🎯 ¡Girar la ruleta!
+        </button>
+        <div id="w-result"></div>
+      </div>
+      <div style="text-align:center;margin-top:1rem">
+        <button class="btn btn-sm" onclick="backToSearch()">← Volver</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti-cv"></canvas>
+<div id="toast"></div>
+
+<script>
+const COLORS = [
+  '#16a34a','#d97706','#2563eb','#dc2626','#7c3aed',
+  '#0891b2','#b45309','#15803d','#1d4ed8','#9333ea',
+  '#0e7490','#92400e','#166534','#1e40af','#6b21a8'
+];
+
+let quiniela = null;   // estado desde el servidor
+let currentPlayer = null;
+let spinning = false;
+let wheelRot = 0;
+
+/* ══ API ══ */
+async function apiGet() {
+  const r = await fetch('/api/get');
+  return r.json();
+}
+
+async function apiPost(body) {
+  const r = await fetch('/api/post', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+/* ══ INIT ══ */
+async function init() {
+  try {
+    quiniela = await apiGet();
+    if (quiniela?.exists) {
+      document.getElementById('q-name').value = quiniela.name || '';
+      document.getElementById('q-participants').value = (quiniela.participants || []).join('\n');
+      document.getElementById('q-prizes').value = (quiniela.prizes || []).join('\n');
+      updateCounts();
+      showShareBox();
+    }
+  } catch(e) {}
+}
+
+/* ══ COUNTS ══ */
+function parseLines(t) { return t.split('\n').map(l => l.trim()).filter(Boolean); }
+
+function updateCounts() {
+  const p = parseLines(document.getElementById('q-participants').value).length;
+  const pr = parseLines(document.getElementById('q-prizes').value).length;
+  document.getElementById('p-count').textContent = `(${p})`;
+  document.getElementById('pr-count').textContent = `(${pr})`;
+}
+
+document.getElementById('q-participants').addEventListener('input', updateCounts);
+document.getElementById('q-prizes').addEventListener('input', updateCounts);
+
+/* ══ ADMIN ══ */
+async function saveAdmin() {
+  const name = document.getElementById('q-name').value.trim();
+  const adminPassword = document.getElementById('q-pass').value.trim();
+  const participants = parseLines(document.getElementById('q-participants').value);
+  const prizes = parseLines(document.getElementById('q-prizes').value);
+
+  if (!name) { showToast('Escribe el nombre de la quiniela'); return; }
+  if (!adminPassword) { showToast('Define una contraseña de admin'); return; }
+  if (!participants.length) { showToast('Agrega al menos un participante'); return; }
+  if (!prizes.length) { showToast('Agrega al menos un premio'); return; }
+
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true; btn.textContent = '⏳ Guardando...';
+
+  try {
+    const res = await apiPost({ action: 'setup', name, adminPassword, participants, prizes });
+    if (res.ok) {
+      quiniela = await apiGet();
+      showShareBox();
+      showToast('¡Quiniela publicada! 🎉');
+    } else {
+      showToast(res.error || 'Error al guardar');
+    }
+  } catch(e) {
+    showToast('Error de conexión');
+  }
+  btn.disabled = false; btn.textContent = '💾 Guardar y publicar quiniela';
+}
+
+function showShareBox() {
+  document.getElementById('share-box').style.display = 'block';
+  document.getElementById('share-url').value = window.location.origin + window.location.pathname;
+}
+
+function copyLink() {
+  const u = document.getElementById('share-url').value;
+  navigator.clipboard.writeText(u).catch(() => {});
+  showToast('¡Link copiado! Compártelo con tus jugadores 🔗');
+}
+
+async function resetSorteo() {
+  const adminPassword = document.getElementById('reset-pass').value.trim();
+  if (!adminPassword) { showToast('Escribe la contraseña de admin'); return; }
+  if (!confirm('¿Resetear el sorteo? Se borrarán todos los resultados.')) return;
+
+  const res = await apiPost({ action: 'reset', adminPassword });
+  if (res.ok) {
+    quiniela = await apiGet();
+    document.getElementById('reset-pass').value = '';
+    showToast('✅ Sorteo reseteado');
+    refreshVer();
+  } else {
+    showToast(res.error || 'Error al resetear');
+  }
+}
+
+/* ══ VER RESULTADOS ══ */
+async function refreshVer() {
+  const cont = document.getElementById('ver-content');
+  cont.innerHTML = '<div class="loader"><div class="spinner"></div> Cargando...</div>';
+  try {
+    quiniela = await apiGet();
+  } catch(e) {}
+
+  if (!quiniela?.exists) {
+    cont.innerHTML = '<div class="card"><p class="empty">La quiniela aún no está configurada.<br>Ve a Admin para crearla.</p></div>';
+    return;
+  }
+
+  const done = Object.keys(quiniela.assignments || {}).length;
+  const total = quiniela.participants.length;
+
+  let html = `<div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <p class="card-title" style="margin-bottom:0">${quiniela.name}</p>
+      <span class="pill ${done === total ? 'pill-green' : 'pill-muted'}">${done}/${total}</span>
+    </div>
+    <div class="stat-grid">
+      <div class="stat"><div class="num">${total}</div><div class="lbl">Jugadores</div></div>
+      <div class="stat"><div class="num">${done}</div><div class="lbl">Han girado</div></div>
+    </div>`;
+
+  quiniela.participants.forEach(p => {
+    const initials = p.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+    const prize = quiniela.assignments[p];
+    html += `<div class="p-row">
+      <div class="avatar">${initials}</div>
+      <div style="flex:1"><span style="font-size:14px;font-weight:500">${p}</span></div>
+      ${prize
+        ? `<span class="pill pill-gold">🏆 ${prize}</span>`
+        : `<span style="font-size:12px;color:var(--muted)">Pendiente</span>`}
+    </div>`;
+  });
+
+  html += '</div>';
+  cont.innerHTML = html;
+}
+
+/* ══ JUGADOR ══ */
+async function buscarJugador() {
+  const name = document.getElementById('j-name').value.trim();
+  const sug = document.getElementById('j-suggestions');
+  if (!name) { showToast('Escribe tu nombre'); return; }
+
+  if (!quiniela?.exists) {
+    try { quiniela = await apiGet(); } catch(e) {}
+    if (!quiniela?.exists) { showToast('La quiniela no está lista aún'); return; }
+  }
+
+  if (quiniela.participants.includes(name)) {
+    launchWheel(name); return;
+  }
+
+  const similar = quiniela.participants.filter(p => p.toLowerCase().includes(name.toLowerCase()));
+  if (similar.length) {
+    sug.innerHTML = `<div class="card"><p style="font-size:13px;color:var(--muted);margin-bottom:8px">¿Eres alguno de estos?</p>
+      ${similar.map(s => `<button class="btn btn-full" style="margin-bottom:6px;justify-content:flex-start;gap:10px" onclick="selectJugador('${s.replace(/'/g, "\\'")}')">
+        <div class="avatar" style="width:30px;height:30px;font-size:11px">${s.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)}</div>
+        ${s}
+      </button>`).join('')}</div>`;
+  } else {
+    sug.innerHTML = `<div class="card"><p class="empty" style="padding:.75rem 0">No encontré tu nombre.<br>Verifica cómo está escrito o pide al organizador que te agregue.</p></div>`;
+  }
+}
+
+function selectJugador(name) {
+  document.getElementById('j-name').value = name;
+  launchWheel(name);
+}
+
+function launchWheel(name) {
+  currentPlayer = name;
+  wheelRot = 0;
+  spinning = false;
+  document.getElementById('j-search').style.display = 'none';
+  document.getElementById('j-wheel').style.display = 'block';
+  document.getElementById('w-greeting').textContent = '¡Hola, ' + name + '! 👋';
+  document.getElementById('w-result').innerHTML = '';
+
+  const already = quiniela.assignments?.[name];
+  const btn = document.getElementById('spin-btn');
+
+  if (already) {
+    document.getElementById('w-subtitle').textContent = 'Ya giraste tu ruleta';
+    btn.disabled = true; btn.style.opacity = '.4'; btn.textContent = '✓ Ya giraste';
+    showResultCard(name, already, true);
+    // Pintar la ruleta centrada en el premio ya ganado
+    const allPrizes = quiniela.prizes;
+    const idx = allPrizes.indexOf(already);
+    if (idx >= 0) {
+      const arc = (2 * Math.PI) / allPrizes.length;
+      wheelRot = -(idx * arc + arc / 2);
+    }
+    drawWheel(quiniela.prizes, wheelRot);
+  } else {
+    document.getElementById('w-subtitle').textContent = '¡Gira para descubrir tu equipo!';
+    btn.disabled = false; btn.style.opacity = '1';
+    btn.innerHTML = '🎯 ¡Girar la ruleta!';
+    const available = getAvailable();
+    drawWheel(available, 0);
+  }
+}
+
+function backToSearch() {
+  currentPlayer = null;
+  document.getElementById('j-search').style.display = 'block';
+  document.getElementById('j-wheel').style.display = 'none';
+  document.getElementById('j-suggestions').innerHTML = '';
+}
+
+function getAvailable() {
+  if (!quiniela) return [];
+  const taken = new Set(Object.values(quiniela.assignments || {}));
+  return quiniela.prizes.filter(p => !taken.has(p));
+}
+
+/* ══ RULETA CANVAS ══ */
+function drawWheel(prizes, rotation) {
+  const canvas = document.getElementById('wheel-canvas');
+  const ctx = canvas.getContext('2d');
+  if (!prizes?.length) return;
+  const n = prizes.length;
+  const cx = 150, cy = 150, r = 143;
+  const arc = (2 * Math.PI) / n;
+  ctx.clearRect(0, 0, 300, 300);
+
+  for (let i = 0; i < n; i++) {
+    const start = rotation + i * arc - Math.PI / 2;
+    const end = start + arc;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, end);
+    ctx.closePath();
+    ctx.fillStyle = COLORS[i % COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // label
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + arc / 2);
+    const maxL = n > 14 ? 5 : n > 9 ? 7 : n > 6 ? 9 : 11;
+    const label = prizes[i].length > maxL ? prizes[i].slice(0, maxL - 1) + '…' : prizes[i];
+    ctx.translate(r * 0.60, 0);
+    ctx.fillStyle = '#fff';
+    const fs = n > 14 ? 9 : n > 9 ? 10 : n > 5 ? 12 : 13;
+    ctx.font = `700 ${fs}px Inter, system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,.6)';
+    ctx.shadowBlur = 4;
+    ctx.fillText(label, 0, 0);
+    ctx.restore();
+  }
+
+  // Borde dorado
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 1, 0, Math.PI * 2);
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Centro
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+  ctx.fillStyle = '#0f1a12';
+  ctx.fill();
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#d97706';
+  ctx.font = 'bold 14px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('⚽', cx, cy);
+}
+
+async function spinWheel() {
+  if (spinning || !currentPlayer) return;
+  if (quiniela?.assignments?.[currentPlayer]) return;
+
+  const available = getAvailable();
+  if (!available.length) { showToast('No quedan premios disponibles'); return; }
+
+  spinning = true;
+  const btn = document.getElementById('spin-btn');
+  btn.disabled = true; btn.innerHTML = '⏳ Girando...';
+
+  const n = available.length;
+  const arc = (2 * Math.PI) / n;
+  const winIdx = Math.floor(Math.random() * n);
+
+  // Ángulo objetivo: el segmento ganador queda centrado debajo del puntero (12 en punto)
+  const targetAngle = -(winIdx * arc + arc / 2);
+  const spins = 5 + Math.floor(Math.random() * 4);
+  const totalRot = spins * 2 * Math.PI + targetAngle - (wheelRot % (2 * Math.PI));
+  const duration = 4800 + Math.random() * 1200;
+  const t0 = performance.now();
+  const rot0 = wheelRot;
+
+  const ease = t => 1 - Math.pow(1 - t, 4);
+
+  const animate = now => {
+    const elapsed = now - t0;
+    const t = Math.min(elapsed / duration, 1);
+    wheelRot = rot0 + totalRot * ease(t);
+    drawWheel(available, wheelRot);
+    if (t < 1) { requestAnimationFrame(animate); return; }
+
+    // Fin de animación → confirmar con el servidor
+    spinning = false;
+    (async () => {
+      try {
+        const res = await apiPost({ action: 'spin', player: currentPlayer });
+        if (res.ok) {
+          quiniela = await apiGet();
+          const prize = res.prize || quiniela.assignments[currentPlayer];
+          showResultCard(currentPlayer, prize, false);
+          btn.textContent = '✓ ¡Listo!';
+          launchConfetti();
+        } else {
+          showToast(res.error || 'Error al registrar');
+          btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
+        }
+      } catch(e) {
+        showToast('Error de conexión');
+        btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
+      }
+    })();
+  };
+  requestAnimationFrame(animate);
+}
+
+function showResultCard(name, prize, already) {
+  const emojis = ['🏆','🥇','⭐','🎖️','🎯','🔥','👑'];
+  const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+  document.getElementById('w-result').innerHTML = `
+    <div class="result-wrap">
+      <span class="result-emoji">${emoji}</span>
+      <p class="result-who">${already ? 'Giraste la ruleta anteriormente' : '¡Felicidades!'}</p>
+      <p class="result-name">${name}</p>
+      <p class="result-label">tu equipo es</p>
+      <p class="result-prize">${prize}</p>
+      ${!already ? '<p style="font-size:12px;color:var(--muted);margin-top:.75rem">¡Buena suerte en la quiniela!</p>' : ''}
+    </div>`;
+}
+
+/* ══ TABS ══ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) =>
+    t.classList.toggle('active', ['admin','ver','jugador'][i] === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'ver') refreshVer();
+  if (tab === 'jugador') {
+    document.getElementById('j-search').style.display = 'block';
+    document.getElementById('j-wheel').style.display = 'none';
+    document.getElementById('j-suggestions').innerHTML = '';
+    document.getElementById('w-result').innerHTML = '';
+    currentPlayer = null; spinning = false; wheelRot = 0;
+    if (quiniela?.prizes?.length) drawWheel(getAvailable(), 0);
+  }
+}
+
+/* ══ TOAST ══ */
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ══ CONFETTI ══ */
+function launchConfetti() {
+  const cv = document.getElementById('confetti-cv');
+  cv.style.display = 'block';
+  const ctx = cv.getContext('2d');
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  const colors = ['#16a34a','#d97706','#2563eb','#dc2626','#7c3aed','#0891b2','#fff'];
+  const pieces = Array.from({ length: 150 }, () => ({
+    x: Math.random() * cv.width, y: -40 - Math.random() * 300,
+    w: Math.random() * 13 + 5, h: Math.random() * 8 + 3,
+    r: Math.random() * Math.PI * 2, dr: (Math.random() - .5) * .3,
+    vx: (Math.random() - .5) * 6, vy: Math.random() * 5 + 2.5,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    alpha: 1
+  }));
+  let frame = 0;
+  (function draw() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    pieces.forEach(p => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - frame / 110);
+      ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+      ctx.restore();
+      p.x += p.vx; p.y += p.vy; p.r += p.dr;
+    });
+    frame++;
+    if (frame < 130) requestAnimationFrame(draw);
+    else { ctx.clearRect(0,0,cv.width,cv.height); cv.style.display='none'; }
+  })();
+}
+
+init();
+</script>
+</body>
+</html>
