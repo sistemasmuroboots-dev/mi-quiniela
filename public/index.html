@@ -610,9 +610,16 @@ function drawWheel(prizes, rotation) {
   const ctx = canvas.getContext('2d');
   if (!prizes?.length) return;
   const n = prizes.length;
-  const cx = 150, cy = 150, r = 143;
+  const SIZE = 340;
+  canvas.width = SIZE; canvas.height = SIZE;
+  canvas.style.width = '300px'; canvas.style.height = '300px';
+  const cx = SIZE / 2, cy = SIZE / 2, r = SIZE / 2 - 6;
   const arc = (2 * Math.PI) / n;
-  ctx.clearRect(0, 0, 300, 300);
+  ctx.clearRect(0, 0, SIZE, SIZE);
+
+  const textRadius = r * 0.60;
+  const segW = 2 * textRadius * Math.sin(arc / 2) * 0.85;
+  const fs = n > 18 ? 8 : n > 14 ? 9 : n > 10 ? 10 : n > 7 ? 11 : 13;
 
   for (let i = 0; i < n; i++) {
     const start = rotation + i * arc - Math.PI / 2;
@@ -624,25 +631,53 @@ function drawWheel(prizes, rotation) {
     ctx.closePath();
     ctx.fillStyle = COLORS[i % COLORS.length];
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.strokeStyle = 'rgba(0,0,0,.3)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // label
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(start + arc / 2);
-    const maxL = n > 14 ? 5 : n > 9 ? 7 : n > 6 ? 9 : 11;
-    const label = prizes[i].length > maxL ? prizes[i].slice(0, maxL - 1) + '…' : prizes[i];
-    ctx.translate(r * 0.60, 0);
+    ctx.translate(textRadius, 0);
+    ctx.rotate(Math.PI / 2);
     ctx.fillStyle = '#fff';
-    const fs = n > 14 ? 9 : n > 9 ? 10 : n > 5 ? 12 : 13;
     ctx.font = `700 ${fs}px Inter, system-ui`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,.6)';
-    ctx.shadowBlur = 4;
-    ctx.fillText(label, 0, 0);
+    ctx.shadowColor = 'rgba(0,0,0,.7)';
+    ctx.shadowBlur = 3;
+
+    // Partir en palabras y acomodar en lineas que quepan
+    const words = prizes[i].split(' ');
+    const lines = [];
+    let current = '';
+    for (const w of words) {
+      const test = current ? current + ' ' + w : w;
+      if (ctx.measureText(test).width <= segW || !current) {
+        current = test;
+      } else {
+        lines.push(current);
+        current = w;
+      }
+    }
+    if (current) lines.push(current);
+
+    // Truncar si aun no cabe
+    const finalLines = lines.map(l => {
+      if (ctx.measureText(l).width > segW) {
+        let cut = l;
+        while (ctx.measureText(cut + '…').width > segW && cut.length > 2) cut = cut.slice(0, -1);
+        return cut.length < l.length ? cut + '…' : cut;
+      }
+      return l;
+    });
+
+    const lineH = fs + 2;
+    const totalH = finalLines.length * lineH;
+    finalLines.forEach((line, li) => {
+      ctx.fillText(line, 0, -totalH / 2 + li * lineH + lineH / 2);
+    });
+
     ctx.restore();
   }
 
@@ -650,21 +685,22 @@ function drawWheel(prizes, rotation) {
   ctx.beginPath();
   ctx.arc(cx, cy, r + 1, 0, Math.PI * 2);
   ctx.strokeStyle = '#d97706';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5;
   ctx.stroke();
 
   // Centro
   ctx.beginPath();
-  ctx.arc(cx, cy, 22, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 24, 0, Math.PI * 2);
   ctx.fillStyle = '#0f1a12';
   ctx.fill();
   ctx.strokeStyle = '#d97706';
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = '#d97706';
-  ctx.font = 'bold 14px serif';
+  ctx.font = 'bold 15px serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.shadowBlur = 0;
   ctx.fillText('⚽', cx, cy);
 }
 
@@ -672,25 +708,46 @@ async function spinWheel() {
   if (spinning || !currentPlayer) return;
   if (quiniela?.assignments?.[currentPlayer]) return;
 
-  const available = getAvailable();
-  if (!available.length) { showToast('No quedan premios disponibles'); return; }
-
   spinning = true;
   const btn = document.getElementById('spin-btn');
-  btn.disabled = true; btn.innerHTML = '⏳ Girando...';
+  btn.disabled = true; btn.innerHTML = '⏳ Sorteando...';
 
+  // PASO 1: Pedir al servidor qué premio ganó ANTES de animar.
+  // Así la animación siempre cae en el segmento correcto.
+  let res;
+  try {
+    res = await apiPost({ action: 'prespin', player: currentPlayer });
+  } catch(e) {
+    showToast('Error de conexión'); spinning = false;
+    btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
+    return;
+  }
+
+  if (!res.ok) {
+    showToast(res.error || 'Error al sortear'); spinning = false;
+    btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
+    return;
+  }
+
+  // El servidor devuelve: prize, prizeIndex (índice dentro de `available`), available
+  const { prize, prizeIndex, available } = res;
+
+  btn.innerHTML = '🎯 ¡Girando!';
+
+  // PASO 2: Animar la ruleta para que caiga EXACTAMENTE en prizeIndex
   const n = available.length;
   const arc = (2 * Math.PI) / n;
-  const winIdx = Math.floor(Math.random() * n);
 
-  // Ángulo objetivo: el segmento ganador queda centrado debajo del puntero (12 en punto)
-  const targetAngle = -(winIdx * arc + arc / 2);
+  // Centro del segmento ganador debe quedar en -π/2 (arriba, bajo el puntero)
+  const targetAngle = -(prizeIndex * arc + arc / 2);
   const spins = 5 + Math.floor(Math.random() * 4);
-  const totalRot = spins * 2 * Math.PI + targetAngle - (wheelRot % (2 * Math.PI));
-  const duration = 4800 + Math.random() * 1200;
+  // Normalizar wheelRot actual para calcular delta correcto
+  const currentNorm = wheelRot % (2 * Math.PI);
+  const totalRot = spins * 2 * Math.PI + targetAngle - currentNorm;
+
+  const duration = 4800 + Math.random() * 1000;
   const t0 = performance.now();
   const rot0 = wheelRot;
-
   const ease = t => 1 - Math.pow(1 - t, 4);
 
   const animate = now => {
@@ -698,29 +755,19 @@ async function spinWheel() {
     const t = Math.min(elapsed / duration, 1);
     wheelRot = rot0 + totalRot * ease(t);
     drawWheel(available, wheelRot);
+
     if (t < 1) { requestAnimationFrame(animate); return; }
 
-    // Fin de animación → confirmar con el servidor
+    // PASO 3: Animación terminada — mostrar resultado
     spinning = false;
-    (async () => {
-      try {
-        const res = await apiPost({ action: 'spin', player: currentPlayer });
-        if (res.ok) {
-          quiniela = await apiGet();
-          const prize = res.prize || quiniela.assignments[currentPlayer];
-          showResultCard(currentPlayer, prize, false);
-          btn.textContent = '✓ ¡Listo!';
-          launchConfetti();
-        } else {
-          showToast(res.error || 'Error al registrar');
-          btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
-        }
-      } catch(e) {
-        showToast('Error de conexión');
-        btn.disabled = false; btn.innerHTML = '🎯 ¡Girar la ruleta!';
-      }
-    })();
+    quiniela.assignments[currentPlayer] = prize; // actualizar estado local
+    showResultCard(currentPlayer, prize, false);
+    btn.textContent = '✓ ¡Listo!';
+    launchConfetti();
+    // Refrescar estado global en segundo plano
+    apiGet().then(s => { if (s?.exists) quiniela = s; }).catch(() => {});
   };
+
   requestAnimationFrame(animate);
 }
 

@@ -33,7 +33,38 @@ export default async (req, context) => {
       return Response.json({ ok: true });
     }
 
-    // Si es spin (jugador girando la ruleta)
+    // PRE-SORTEO: el frontend pide qué premio le toca ANTES de animar
+    // Devuelve { prize, prizeIndex } sobre la lista de disponibles
+    if (body.action === "prespin") {
+      const { player } = body;
+      if (!player) return Response.json({ ok: false, error: "Falta el nombre" }, { status: 400 });
+
+      const state = await store.get("state", { type: "json" });
+      if (!state?.exists) return Response.json({ ok: false, error: "Quiniela no encontrada" }, { status: 404 });
+      if (!state.participants.includes(player)) return Response.json({ ok: false, error: "Jugador no encontrado" }, { status: 404 });
+
+      // Si ya giró, devolver su premio con prizeIndex -1 (señal de "ya asignado")
+      if (state.assignments[player]) {
+        return Response.json({ ok: true, alreadySpun: true, prize: state.assignments[player] });
+      }
+
+      // Calcular disponibles y elegir al azar en el servidor
+      const taken = new Set(Object.values(state.assignments));
+      const available = state.prizes.filter(p => !taken.has(p));
+      if (!available.length) return Response.json({ ok: false, error: "No quedan premios" }, { status: 400 });
+
+      const prizeIndex = Math.floor(Math.random() * available.length);
+      const prize = available[prizeIndex];
+
+      // Guardar de inmediato para evitar race conditions
+      state.assignments[player] = prize;
+      await store.setJSON("state", state);
+
+      // Devolver el prize Y el índice dentro de `available` para que la ruleta caiga ahí
+      return Response.json({ ok: true, prize, prizeIndex, available, alreadySpun: false });
+    }
+
+    // SPIN legacy (ya no se usa, mantenido por compatibilidad)
     if (body.action === "spin") {
       const { player } = body;
       if (!player) return Response.json({ ok: false, error: "Falta el nombre" }, { status: 400 });
@@ -43,17 +74,16 @@ export default async (req, context) => {
       if (!state.participants.includes(player)) return Response.json({ ok: false, error: "Jugador no encontrado" }, { status: 404 });
       if (state.assignments[player]) return Response.json({ ok: true, alreadySpun: true, prize: state.assignments[player] });
 
-      // Obtener premios disponibles (sin asignar)
       const taken = new Set(Object.values(state.assignments));
       const available = state.prizes.filter(p => !taken.has(p));
       if (!available.length) return Response.json({ ok: false, error: "No quedan premios" }, { status: 400 });
 
-      // Asignar al azar
-      const prize = available[Math.floor(Math.random() * available.length)];
+      const prizeIndex = Math.floor(Math.random() * available.length);
+      const prize = available[prizeIndex];
       state.assignments[player] = prize;
       await store.setJSON("state", state);
 
-      return Response.json({ ok: true, prize, alreadySpun: false });
+      return Response.json({ ok: true, prize, prizeIndex, available, alreadySpun: false });
     }
 
     // Reset (admin)
